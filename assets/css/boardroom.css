@@ -1,0 +1,38 @@
+/* Industries: businessman at his table with cards in 3D */
+.boardroom h2{text-align:center;margin-bottom:8px}
+.scene{perspective:1600px}
+.world{position:relative;height:800px;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .4s ease-out}
+.halo{position:absolute;left:50%;top:20px;width:520px;height:520px;margin-left:-260px;border-radius:50%;border:1px solid #e3b87355;background:radial-gradient(closest-side,#e3b87340,transparent);box-shadow:0 0 0 46px #e3b87308,0 0 0 47px #e3b87326;transform:translateZ(-120px)}
+.host{position:absolute;left:50%;top:30px;width:380px;height:auto;transform:translateX(-50%) translateZ(-90px);filter:drop-shadow(-10px 0 22px #e3b87340) drop-shadow(0 20px 30px #000)}
+.desk{position:absolute;left:3%;right:3%;top:450px;height:310px;transform:translateZ(-60px);filter:drop-shadow(0 40px 30px #000c)}
+.desk i{position:absolute;left:0;right:0}
+.desk .top{top:0;height:220px;clip-path:polygon(13% 0,87% 0,100% 100%,0 100%);background:linear-gradient(#f3dcb6 0 2px,transparent 2px),radial-gradient(ellipse 40% 55% at 50% 15%,#e3b87355,transparent),repeating-linear-gradient(90deg,#ffffff07 0 2px,transparent 2px 23px),linear-gradient(#2b1b10,#6b4526)}
+.desk .front{top:220px;height:64px;border-radius:0 0 18px 18px;border-top:3px solid #f3dcb6;background:linear-gradient(#3a2414,#120a05)}
+.ind{position:absolute;width:218px;min-height:158px;padding:18px 20px;border-radius:18px;border:1px solid #e3b87355;border-top-color:#ffe2ae;background:linear-gradient(155deg,#2c2c31f2,#0b0b0df2 60%,#22180bf2);box-shadow:inset 0 1px #ffffff26,0 30px 40px -18px #000;transform:translateZ(var(--z,60px)) rotateY(var(--turn,0deg));transition:transform .25s,box-shadow .25s,border-color .25s;animation:hover-float 6s ease-in-out infinite alternate}
+.ind svg{width:34px;height:34px;fill:none;stroke:#e3b873;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.home .ind h3{font-size:1.02rem;margin:8px 0 4px}
+.ind p{margin:0;font-size:.82rem;line-height:1.45;color:#cfc8bc}
+.ind:hover,.ind:focus-visible{transform:translateZ(150px) translateY(-10px) rotateY(0deg);border-color:#ffe2ae;box-shadow:0 0 38px -6px #e3b873aa,0 40px 50px -20px #000;z-index:5;animation-play-state:paused}
+/* 1-4 float beside him */
+.ind1{left:4%;top:50px;--turn:28deg;--z:20px}
+.ind2{left:14%;top:250px;--turn:20deg;--z:90px;animation-delay:-2s}
+.ind3{right:4%;top:50px;--turn:-28deg;--z:20px;animation-delay:-4s}
+.ind4{right:14%;top:250px;--turn:-20deg;--z:90px;animation-delay:-1s}
+/* 5-8 stand on the table */
+.ind5,.ind6,.ind7,.ind8{top:510px;animation:none;--z:80px}
+.ind5{left:4%;--turn:20deg}
+.ind6{left:calc(50% - 232px);top:540px;--turn:7deg;--z:110px}
+.ind7{left:calc(50% + 14px);top:540px;--turn:-7deg;--z:110px}
+.ind8{right:4%;--turn:-20deg}
+@keyframes hover-float{from{translate:0 -6px}to{translate:0 8px}}
+@media(max-width:1100px){.ind{width:190px;padding:15px}.ind1,.ind2{left:1%}.ind3,.ind4{right:1%}.ind2,.ind4{top:260px}.ind5{left:0}.ind8{right:0}.ind6{left:calc(50% - 196px)}.ind7{left:calc(50% + 6px)}.host{width:340px}
+.ind1,.ind3{--z:0px}.ind2,.ind4,.ind5,.ind8{--z:30px}.ind6,.ind7{--z:50px}.ind1,.ind2,.ind5{--turn:14deg}.ind3,.ind4,.ind8{--turn:-14deg}
+.ind1{left:3%}.ind3{right:3%}.ind2{left:5%}.ind4{right:5%}.ind5{left:3%}.ind8{right:3%}.boardroom .scene{perspective:2600px}}
+/* tablet and phone: man at the table first, cards in a grid below */
+@media(max-width:900px){.world{height:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px;transform:none}
+.world{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.world::before{content:"";grid-column:1/-1;height:440px}
+.halo{width:300px;height:300px;margin-left:-150px}.host{width:270px;top:10px}.desk{left:0;right:0;top:310px;height:130px}.desk .top{height:74px}.desk .front{top:74px;height:56px}
+.host{clip-path:inset(0 0 20% 0)}
+.ind{position:relative;inset:auto;width:auto;min-width:0;transform:none;animation:none}.ind:hover,.ind:focus-visible{transform:translateY(-4px)}}
+@media(max-width:380px){.world{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.ind,.world{animation:none;transition:none}}

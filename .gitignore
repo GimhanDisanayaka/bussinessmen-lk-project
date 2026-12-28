@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+/uploads/verification/*
+!/uploads/verification/.htaccess
+!/uploads/verification/.gitkeep
+/uploads/tmp/*
+*.log
+/.DS_Store
+/Thumbs.db
