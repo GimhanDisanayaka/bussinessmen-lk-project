@@ -4,8 +4,7 @@ require_once __DIR__ . '/includes/auth.php';
 require_login();
 
 if (($_SESSION['role'] ?? '') !== 'owner') {
-    http_response_code(403);
-    exit('Access denied. Only business owners can create listings.');
+    deny_access('Access denied. Only business owners can create listings.');
 }
 
 if (empty($_SESSION['csrf_token'])) {
@@ -76,78 +75,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 ?>
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Add Business Listing | Bussinessmen.lk</title>
-  <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
-<link rel="stylesheet" href="assets/css/premium.css?v=14"><link rel="stylesheet" href="assets/css/luxe.css?v=14">
-</head>
-<body>
-<main class="container form-wrap">
-  <a class="back-link" href="owner_dashboard.php">← Back to dashboard</a>
-  <p class="eyebrow">BUSINESS OWNER AREA</p>
-  <h1>Add a business listing</h1>
-  <p class="muted">Provide accurate information about your business opportunity. New listings are submitted for admin review.</p>
-
-  <?php if ($errors): ?>
-    <div class="alert alert-error"><strong>Please correct the following:</strong><ul>
-      <?php foreach ($errors as $error): ?><li><?= h($error) ?></li><?php endforeach; ?>
-    </ul></div>
-  <?php endif; ?>
-
-  <form method="post" action="add_listing.php">
-    <input type="hidden" name="csrf_token" value="<?= h($_SESSION['csrf_token']) ?>">
-    <label>Listing title
-      <input type="text" name="title" maxlength="200" value="<?= h($title) ?>" required placeholder="e.g. Organic Spice Packing Business">
-    </label>
-    <label>Business description
-      <textarea name="description" rows="5" required placeholder="Describe your business, products, current situation and how the requested investment would be used."><?= h($description) ?></textarea>
-    </label>
-    <label>Business category
-      <select name="business_category_id" id="business-category" required>
-        <option value="">Select business category</option>
-        <?php foreach ($parents as $p): ?>
-          <option value="<?= (int)$p['category_id'] ?>" <?= $businessCategory == $p['category_id'] ? 'selected' : '' ?>><?= h($p['category_name']) ?></option>
-        <?php endforeach; ?>
-      </select>
-    </label>
-    <label>Product / service category
-      <select name="product_category_id" id="product-category" required>
-        <option value="">Select product category</option>
-        <?php foreach ($products as $p): ?>
-          <option value="<?= (int)$p['category_id'] ?>" data-parent="<?= (int)$p['parent_id'] ?>" <?= $productCategory == $p['category_id'] ? 'selected' : '' ?>><?= h($p['category_name']) ?></option>
-        <?php endforeach; ?>
-      </select>
-    </label>
-    <label>District
-      <select name="district_id" required>
-        <option value="">Select district</option>
-        <?php foreach ($districts as $d): ?>
-          <option value="<?= (int)$d['district_id'] ?>" <?= $districtId == $d['district_id'] ? 'selected' : '' ?>><?= h($d['district_name']) ?></option>
-        <?php endforeach; ?>
-      </select>
-    </label>
-    <label>Required investment amount (LKR)
-      <input type="number" name="required_amount" min="1" step="0.01" value="<?= h($requiredAmount) ?>" required placeholder="150000">
-    </label>
-    <label>Business stage
-      <select name="stage_id" required>
-        <option value="">Select business stage</option>
-        <?php foreach ($stages as $s): ?>
-          <option value="<?= (int)$s['stage_id'] ?>" <?= $stageId == $s['stage_id'] ? 'selected' : '' ?>><?= h($s['stage_name']) ?></option>
-        <?php endforeach; ?>
-      </select>
-    </label>
-    <div class="disclaimer">
-      <strong>Before submitting</strong>
-      <p>Your listing will initially have <strong>Pending</strong> status until an administrator reviews it. This is an internal platform review only; it is not official government verification and does not guarantee an investment.</p>
-    </div>
-    <button class="btn full" type="submit">Submit listing for review</button>
-  </form>
-</main>
+<?php require_once __DIR__ . '/includes/layout.php'; app_start('Add listing', 'add_listing.php'); ?>
+<div class="narrow">
+<?php page_title('Add a business listing', 'New listings are submitted for admin review.'); ?>
+<?php if ($errors): ?>
+  <div class="alert alert-error"><strong>Please correct the following:</strong><ul>
+    <?php foreach ($errors as $error): ?><li><?= h($error) ?></li><?php endforeach; ?>
+  </ul></div>
+<?php endif; ?>
+<form method="post" action="add_listing.php" class="card">
+  <input type="hidden" name="csrf_token" value="<?= h($_SESSION['csrf_token']) ?>">
+  <label>Listing title<input type="text" name="title" maxlength="200" value="<?= h($title) ?>" required placeholder="e.g. Organic Spice Packing Business"></label>
+  <label>Business description<textarea name="description" rows="5" required placeholder="Describe your business and how the investment would be used."><?= h($description) ?></textarea></label>
+  <div class="row">
+    <label>Business category<select name="business_category_id" id="business-category" required>
+      <option value="">Select</option>
+      <?php foreach ($parents as $p): ?><option value="<?= (int)$p['category_id'] ?>" <?= $businessCategory == $p['category_id'] ? 'selected' : '' ?>><?= h($p['category_name']) ?></option><?php endforeach; ?>
+    </select></label>
+    <label>Product / service category<select name="product_category_id" id="product-category" required>
+      <option value="">Select</option>
+      <?php foreach ($products as $p): ?><option value="<?= (int)$p['category_id'] ?>" data-parent="<?= (int)$p['parent_id'] ?>" <?= $productCategory == $p['category_id'] ? 'selected' : '' ?>><?= h($p['category_name']) ?></option><?php endforeach; ?>
+    </select></label>
+    <label>District<select name="district_id" required>
+      <option value="">Select</option>
+      <?php foreach ($districts as $d): ?><option value="<?= (int)$d['district_id'] ?>" <?= $districtId == $d['district_id'] ? 'selected' : '' ?>><?= h($d['district_name']) ?></option><?php endforeach; ?>
+    </select></label>
+    <label>Business stage<select name="stage_id" required>
+      <option value="">Select</option>
+      <?php foreach ($stages as $s): ?><option value="<?= (int)$s['stage_id'] ?>" <?= $stageId == $s['stage_id'] ? 'selected' : '' ?>><?= h($s['stage_name']) ?></option><?php endforeach; ?>
+    </select></label>
+  </div>
+  <label>Required investment amount (LKR)<input type="number" name="required_amount" min="1" step="0.01" value="<?= h($requiredAmount) ?>" required placeholder="150000"></label>
+  <div class="note"><strong>Before submitting</strong><p>Your listing stays Pending until an administrator reviews it. This is an internal platform review only; it is not official government verification and does not guarantee an investment.</p></div>
+  <button class="btn" type="submit">Submit for review</button>
+</form>
+</div>
 <script>
 const businessSelect = document.getElementById('business-category');
 const productSelect = document.getElementById('product-category');
@@ -165,8 +127,4 @@ function filterProducts() {
 businessSelect.addEventListener('change', filterProducts);
 filterProducts();
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="assets/js/premium.js?v=14"></script>
-</body>
-</html>
-
+<?php app_end(); ?>

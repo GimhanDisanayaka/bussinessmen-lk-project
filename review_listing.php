@@ -4,8 +4,7 @@ require_once __DIR__ . '/includes/auth.php';
 require_login();
 
 if (($_SESSION['role'] ?? '') !== 'admin') {
-    http_response_code(403);
-    exit('Access denied.');
+    deny_access('Access denied.');
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: admin_dashboard.php');

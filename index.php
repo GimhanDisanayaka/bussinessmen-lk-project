@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/auth.php';
 $loggedIn = !empty($_SESSION['user_id']);
+$isOwner = $loggedIn && ($_SESSION['role'] ?? '') === 'owner'; // owners cannot open matches.php
 ?>
 <!doctype html>
 <html lang="en">
@@ -11,23 +12,28 @@ $loggedIn = !empty($_SESSION['user_id']);
   <meta name="description" content="Connect Sri Lankan business owners and investors through trusted, relevant opportunities.">
   <title>Bussinessmen.lk | Local vision, shared growth</title>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,300;6..72,400&family=Manrope:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/premium.css?v=13">
-  <link rel="stylesheet" href="assets/css/luxe.css?v=14">
-  <link rel="stylesheet" href="assets/css/boardroom.css?v=14">
+  <link rel="stylesheet" href="assets/css/premium.css?v=19">
+  <link rel="stylesheet" href="assets/css/luxe.css?v=19">
+  <link rel="stylesheet" href="assets/css/boardroom.css?v=21">
+  <link rel="stylesheet" href="assets/css/herocards.css?v=22">
 </head>
 <body class="home">
 
-<header class="glass nav"><a class="brand" href="index.php">Bussinessmen.lk</a><button class="menu" type="button" aria-expanded="false">Menu</button><nav><a href="#how">How it works</a><a href="matches.php">Opportunities</a><?php if (!$loggedIn): ?><a href="login.php">Log in</a><?php endif; ?><a class="btnx" href="<?= $loggedIn ? "dashboard.php" : "register.php" ?>"><?= $loggedIn ? "Dashboard" : "Join" ?></a></nav></header>
-<section id="walk" data-frames="96" aria-label="Two business people walking towards you"><div class="pin"><canvas></canvas><div class="walktext"><h2>Meet your next business partner</h2><p>Business owners and investors across Sri Lanka, matched with reasons you can read.</p><a class="btnx" href="register.php">Create your profile</a><small>Scroll to watch them walk in</small></div><div class="deck">
-<a class="fc" data-at=".12" data-side="-1" style="--x:3%;--y:14%" href="register.php"><h3>Have a business idea?</h3><p>Create a listing and let investors find you.</p></a>
-<a class="fc" data-at=".3" data-side="1" style="--x:73%;--y:18%" href="register.php"><h3>Ready to invest?</h3><p>Set your budget and see the businesses that fit.</p></a>
+<header class="glass nav"><a class="brand" href="index.php">Bussinessmen.lk</a><button class="menu" type="button" aria-expanded="false">Menu</button><nav><a href="#how">How it works</a><?php if (!$isOwner): ?><a href="matches.php">Opportunities</a><?php endif; ?><?php if (!$loggedIn): ?><a href="login.php">Log in</a><?php endif; ?><a class="btnx" href="<?= $loggedIn ? "dashboard.php" : "register.php" ?>"><?= $loggedIn ? "Dashboard" : "Join" ?></a></nav></header>
+<section id="walk" data-frames="96" aria-label="Two business people walking towards you"><div class="pin"><canvas></canvas><div class="walktext"><h2>Meet your next business partner</h2><p>Business owners and investors across Sri Lanka, matched with reasons you can read.</p><a class="btnx" href="<?= $loggedIn ? 'dashboard.php' : 'register.php' ?>"><?= $loggedIn ? 'Open dashboard' : 'Create your profile' ?></a><small>Scroll to watch them walk in</small></div><div class="fx" aria-hidden="true"></div><div class="hc">
+<article><div class="top"><svg class="ringx" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="24"/><circle class="v" cx="29" cy="29" r="24"/></svg><div><h3>85% match</h3><p>Example score, with the reasons shown.</p></div></div></article>
+<article><h3>Private until you agree</h3><p>Contact details are shared only when both sides say yes.</p></article>
+<article><h3>Three steps to meet</h3><p>Create a profile, compare matches, request to connect.</p><div class="steps" aria-hidden="true"><b></b><i></i><b></b><i></i><b></b></div></article>
+</div><div class="deck">
+<<?= $loggedIn ? 'div' : 'a href="register.php"' ?> class="fc" data-at=".12" data-side="-1" style="--x:3%;--y:14%"><h3>Have a business idea?</h3><p>Create a listing and let investors find you.</p></<?= $loggedIn ? 'div' : 'a' ?>>
+<<?= $loggedIn ? 'div' : 'a href="register.php"' ?> class="fc" data-at=".3" data-side="1" style="--x:73%;--y:18%"><h3>Ready to invest?</h3><p>Set your budget and see the businesses that fit.</p></<?= $loggedIn ? 'div' : 'a' ?>>
 <div class="fc" data-at=".48" data-side="-1" style="--x:3%;--y:47%"><h3><span class="count" data-to="85">0</span>% match</h3><p>Example score, with the reasons shown.</p><i class="bar"></i></div>
 <div class="fc" data-at=".66" data-side="1" style="--x:73%;--y:50%"><h3>Your contacts stay private</h3><p>They are shared only when both sides agree.</p></div>
-<a class="btnx go" data-at=".84" data-side="0" href="matches.php">Explore matches</a>
+<a class="btnx go" data-at=".84" data-side="0" href="<?= $isOwner ? 'dashboard.php' : 'matches.php' ?>"><?= $isOwner ? 'Open dashboard' : 'Explore matches' ?></a>
 </div></div></section>
 <main>
 <section class="hero"><div><h1>Small capital meets big local ideas.</h1><p>Sri Lankan business owners and small investors find each other, see why they match, and connect with consent.</p>
- <a class="btnx" href="<?= $loggedIn ? "dashboard.php" : "register.php" ?>"><?= $loggedIn ? "Open dashboard" : "Create your profile" ?></a> <a class="btnx ghost" href="matches.php">Explore matches</a></div>
+ <a class="btnx" href="<?= $loggedIn ? "dashboard.php" : "register.php" ?>"><?= $loggedIn ? "Open dashboard" : "Create your profile" ?></a> <?php if (!$isOwner): ?><a class="btnx ghost" href="matches.php">Explore matches</a><?php endif; ?></div>
  <div class="island"><canvas id="lk" role="img" aria-label="3D map of Sri Lanka showing business cities. Drag to rotate."></canvas>
 <p id="lkinfo" aria-live="polite"></p><div id="lkcities"></div></div>
 </section>
@@ -54,9 +60,10 @@ $loggedIn = !empty($_SESSION['user_id']);
  <div><label for="amt">Investment amount (LKR)</label><input id="amt" type="number" min="0" step="1000" value="100000"><p class="big" id="fee">LKR 2,000</p></div></section>
 </main>
 <footer>Bussinessmen.lk introduces people. It does not guarantee investment or profit. University of Vavuniya, Software Engineering Project.</footer>
-<script src="assets/js/premium.js?v=14"></script>
+<script src="assets/js/premium.js?v=15"></script>
 <script src="assets/js/lk3d.js?v=13"></script>
-<script src="assets/js/scrollwalk.js?v=13"></script>
-<script src="assets/js/luxe.js?v=14"></script>
+<script src="assets/js/scrollwalk.js?v=22"></script>
+<script src="assets/js/herocards.js?v=22"></script>
+<script src="assets/js/luxe.js?v=17"></script>
 </body>
 </html>

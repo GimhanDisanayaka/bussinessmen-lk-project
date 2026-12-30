@@ -15,5 +15,4 @@ if ($role === 'admin') {
     header('Location: admin_dashboard.php');
     exit;
 }
-http_response_code(403);
-exit('Access denied.');
+deny_access('Access denied.');

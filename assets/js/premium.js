@@ -1,7 +1,4 @@
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const v=document.createElement('video');
-v.className='bg';v.muted=v.loop=v.playsInline=true;v.autoplay=!still;v.src='assets/video/hero.mp4?v=13';
-if(document.body.classList.contains('dash')){document.body.prepend(v);if(!still)v.play().catch(()=>{});}
 
 const boxes=[...document.querySelectorAll('[data-w]')];
 if(boxes.length){

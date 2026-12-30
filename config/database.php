@@ -1,14 +1,13 @@
 <?php
-// Local XAMPP defaults with environment overrides for hosted deployments.
-$host = getenv('MYSQLHOST') ?: getenv('DB_HOST') ?: '127.0.0.1';
-$port = getenv('MYSQLPORT') ?: getenv('DB_PORT') ?: '3306';
-$dbname = getenv('MYSQLDATABASE') ?: getenv('DB_NAME') ?: 'bussinessmen_db';
-$username = getenv('MYSQLUSER') ?: getenv('DB_USER') ?: 'root';
-$password = getenv('MYSQLPASSWORD') ?: getenv('DB_PASSWORD') ?: '';
+// Local development database configuration.
+$host = '127.0.0.1';
+$dbname = 'bussinessmen_db';
+$username = 'root';
+$password = ''; // Add your MySQL password here if you have one.
 
 try {
     $pdo = new PDO(
-        "mysql:host={$host};port={$port};dbname={$dbname};charset=utf8mb4",
+        "mysql:host={$host};dbname={$dbname};charset=utf8mb4",
         $username,
         $password,
         [

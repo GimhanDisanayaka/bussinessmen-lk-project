@@ -4,8 +4,7 @@ require_once __DIR__ . '/includes/auth.php';
 require_login();
 
 if (($_SESSION['role'] ?? '') !== 'investor') {
-    http_response_code(403);
-    exit('Access denied. This page is for investors only.');
+    deny_access('Access denied. This page is for investors only.');
 }
 
 if (empty($_SESSION['csrf_token'])) {
@@ -27,10 +26,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $minBudget = filter_var($_POST['min_budget'] ?? null, FILTER_VALIDATE_FLOAT);
     $maxBudget = filter_var($_POST['max_budget'] ?? null, FILTER_VALIDATE_FLOAT);
-    $businessIds = array_values(array_unique(array_filter(array_map('intval', $_POST['business_categories'] ?? []))));
-    $productIds = array_values(array_unique(array_filter(array_map('intval', $_POST['product_categories'] ?? []))));
-    $districtIds = array_values(array_unique(array_filter(array_map('intval', $_POST['districts'] ?? []))));
-    $stageIds = array_values(array_unique(array_filter(array_map('intval', $_POST['stages'] ?? []))));
+    $businessRaw = is_array($_POST['business_categories'] ?? null) ? $_POST['business_categories'] : [];
+    $productRaw = is_array($_POST['product_categories'] ?? null) ? $_POST['product_categories'] : [];
+    $districtRaw = is_array($_POST['districts'] ?? null) ? $_POST['districts'] : [];
+    $stageRaw = is_array($_POST['stages'] ?? null) ? $_POST['stages'] : [];
+    $businessIds = array_values(array_unique(array_filter(array_map('intval', $businessRaw))));
+    $productIds = array_values(array_unique(array_filter(array_map('intval', $productRaw))));
+    $districtIds = array_values(array_unique(array_filter(array_map('intval', $districtRaw))));
+    $stageIds = array_values(array_unique(array_filter(array_map('intval', $stageRaw))));
 
     if ($minBudget === false || $maxBudget === false || $minBudget < 0 || $maxBudget < $minBudget) {
         $errors[] = 'Enter valid budgets. Maximum budget must be equal to or higher than minimum budget.';
@@ -110,52 +113,29 @@ $selectedProducts = selectedIds($pdo, 'investor_preferred_product_categories', '
 $selectedDistricts = selectedIds($pdo, 'investor_preferred_districts', 'district_id', $userId);
 $selectedStages = selectedIds($pdo, 'investor_preferred_stages', 'stage_id', $userId);
 ?>
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Investment Preferences | Bussinessmen.lk</title>
-<link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
-
-<link rel="stylesheet" href="assets/css/premium.css?v=14"><link rel="stylesheet" href="assets/css/luxe.css?v=14">
-</head>
-<body>
-<main class="pref-wrap">
-<div class="topbar"><span class="eyebrow">BUSSINESSMEN.LK</span><a href="investor_dashboard.php">Investor Dashboard</a></div>
-<p class="eyebrow">INVESTOR PROFILE</p><h1>Investment Preferences</h1>
-<p class="muted">Set your preferred investment range and business interests. These details will be used to calculate matching scores.</p>
-<?php if ($success): ?><div class="notice"><?= h($success) ?></div><?php endif; ?>
-<?php foreach ($errors as $error): ?><div class="notice error"><?= h($error) ?></div><?php endforeach; ?>
+<?php require_once __DIR__ . '/includes/layout.php'; app_start('Preferences', 'investor_preferences.php');
+page_title('Investment preferences', 'These are used to calculate your match scores.'); ?>
+<?php if ($success): ?><div class="alert alert-success"><?= h($success) ?></div><?php endif; ?>
+<?php foreach ($errors as $error): ?><div class="alert alert-error"><?= h($error) ?></div><?php endforeach; ?>
 <form method="post">
-<input type="hidden" name="csrf_token" value="<?= h($_SESSION['csrf_token']) ?>">
-<section class="pref-section">
-<h2>1. Investment Budget</h2>
-<div class="budget-grid">
-<label>Minimum Budget (LKR)<input type="number" name="min_budget" min="0" step="1" required value="<?= h($budget['min_budget']) ?>" placeholder="e.g. 50000"></label>
-<label>Maximum Budget (LKR)<input type="number" name="max_budget" min="0" step="1" required value="<?= h($budget['max_budget']) ?>" placeholder="e.g. 200000"></label>
-</div></section>
-<section class="pref-section"><h2>2. Preferred Business Categories</h2><p class="muted">Select the types of businesses you are interested in.</p>
-<div class="pref-grid">
-<?php foreach ($businessCategories as $c): ?><label class="choice"><input type="checkbox" name="business_categories[]" value="<?= (int)$c['category_id'] ?>" <?= in_array((int)$c['category_id'], $selectedBusiness, true) ? 'checked' : '' ?>><?= h($c['category_name']) ?></label><?php endforeach; ?>
-</div></section>
-<section class="pref-section"><h2>3. Preferred Products</h2>
-<div class="pref-grid">
-<?php foreach ($productCategories as $c): ?><label class="choice"><input type="checkbox" name="product_categories[]" value="<?= (int)$c['category_id'] ?>" <?= in_array((int)$c['category_id'], $selectedProducts, true) ? 'checked' : '' ?>><?= h($c['category_name']) ?></label><?php endforeach; ?>
-</div></section>
-<section class="pref-section"><h2>4. Preferred Districts</h2><p class="muted">Select one or more districts. A district in the same province can receive a partial location match.</p>
-<div class="pref-grid">
-<?php foreach ($districts as $d): ?><label class="choice"><input type="checkbox" name="districts[]" value="<?= (int)$d['district_id'] ?>" <?= in_array((int)$d['district_id'], $selectedDistricts, true) ? 'checked' : '' ?>><?= h($d['district_name']) ?> <small>(<?= h($d['province_name']) ?>)</small></label><?php endforeach; ?>
-</div></section>
-<section class="pref-section"><h2>5. Preferred Business Stages</h2>
-<div class="pref-grid">
-<?php foreach ($stages as $s): ?><label class="choice"><input type="checkbox" name="stages[]" value="<?= (int)$s['stage_id'] ?>" <?= in_array((int)$s['stage_id'], $selectedStages, true) ? 'checked' : '' ?>><?= h($s['stage_name']) ?></label><?php endforeach; ?>
-</div></section>
-<button class="btn" type="submit">Save Preferences</button>
-<a class="btn btn-secondary" href="investor_dashboard.php">Back to Dashboard</a>
+  <input type="hidden" name="csrf_token" value="<?= h($_SESSION['csrf_token']) ?>">
+  <section class="card"><h2>Budget</h2><div class="row">
+    <label>Minimum (LKR)<input type="number" name="min_budget" min="0" step="1" required value="<?= h($budget['min_budget']) ?>" placeholder="50000"></label>
+    <label>Maximum (LKR)<input type="number" name="max_budget" min="0" step="1" required value="<?= h($budget['max_budget']) ?>" placeholder="200000"></label>
+  </div></section>
+  <section class="card"><h2>Business categories</h2><div class="choices">
+    <?php foreach ($businessCategories as $c): ?><label class="choice"><input type="checkbox" name="business_categories[]" value="<?= (int)$c['category_id'] ?>" <?= in_array((int)$c['category_id'], $selectedBusiness, true) ? 'checked' : '' ?>><?= h($c['category_name']) ?></label><?php endforeach; ?>
+  </div></section>
+  <section class="card"><h2>Products</h2><div class="choices">
+    <?php foreach ($productCategories as $c): ?><label class="choice"><input type="checkbox" name="product_categories[]" value="<?= (int)$c['category_id'] ?>" <?= in_array((int)$c['category_id'], $selectedProducts, true) ? 'checked' : '' ?>><?= h($c['category_name']) ?></label><?php endforeach; ?>
+  </div></section>
+  <section class="card"><h2>Districts</h2><p class="muted">A district in the same province can get a partial location match.</p><div class="choices">
+    <?php foreach ($districts as $d): ?><label class="choice"><input type="checkbox" name="districts[]" value="<?= (int)$d['district_id'] ?>" <?= in_array((int)$d['district_id'], $selectedDistricts, true) ? 'checked' : '' ?>><span><?= h($d['district_name']) ?> <small class="muted">(<?= h($d['province_name']) ?>)</small></span></label><?php endforeach; ?>
+  </div></section>
+  <section class="card"><h2>Business stages</h2><div class="choices">
+    <?php foreach ($stages as $s): ?><label class="choice"><input type="checkbox" name="stages[]" value="<?= (int)$s['stage_id'] ?>" <?= in_array((int)$s['stage_id'], $selectedStages, true) ? 'checked' : '' ?>><?= h($s['stage_name']) ?></label><?php endforeach; ?>
+  </div></section>
+  <p class="muted small">Leaving a list empty does not reduce your match score.</p>
+  <button class="btn" type="submit">Save preferences</button>
 </form>
-<p class="muted" style="margin-top:22px">You may leave category, product, district, or stage preferences unselected. An unspecified preference will not reduce your matching score.</p>
-</main><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="assets/js/premium.js?v=14"></script>
-</body></html>
-
-
+<?php app_end(); ?>

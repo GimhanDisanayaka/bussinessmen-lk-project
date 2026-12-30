@@ -3,9 +3,9 @@ require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/auth.php';
 require_login();
 
-if (($_SESSION['role'] ?? '') !== 'investor') {
-    http_response_code(403);
-    exit('Access denied.');
+$isAdmin = ($_SESSION['role'] ?? '') === 'admin';
+if (!$isAdmin && ($_SESSION['role'] ?? '') !== 'investor') {
+    deny_access('Access denied.');
 }
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 if (!$id) { http_response_code(404); exit('Listing not found.'); }
@@ -19,7 +19,7 @@ $stmt = $pdo->prepare(
      JOIN categories pc ON pc.category_id = bl.product_category_id
      JOIN business_stages bs ON bs.stage_id = bl.stage_id
      JOIN users u ON u.user_id = bl.user_id
-     WHERE bl.listing_id = ? AND bl.listing_status = 'approved' LIMIT 1"
+     WHERE bl.listing_id = ? AND bl.listing_status = 'approved' AND u.account_status = 'active' LIMIT 1"
 );
 $stmt->execute([$id]);
 $item = $stmt->fetch();
@@ -31,52 +31,34 @@ $request = $existing->fetch();
 
 if (empty($_SESSION['csrf_token'])) $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 ?>
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><?= h($item['title']) ?> | Bussinessmen.lk</title>
-  <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
-<link rel="stylesheet" href="assets/css/premium.css?v=14"><link rel="stylesheet" href="assets/css/luxe.css?v=14">
-</head>
-<body>
-<main class="container form-wrap">
-  <a class="back-link" href="investor_dashboard.php">← Back to opportunities</a>
-  <p class="eyebrow">BUSINESS OPPORTUNITY</p>
-  <h1><?= h($item['title']) ?></h1>
-  <section class="panel">
-    <p><strong>Required amount:</strong> LKR <?= number_format((float)$item['required_amount'], 2) ?></p>
-    <p><strong>Business category:</strong> <?= h($item['business_category']) ?></p>
-    <p><strong>Product / service:</strong> <?= h($item['product_category']) ?></p>
-    <p><strong>District:</strong> <?= h($item['district_name']) ?></p>
-    <p><strong>Business stage:</strong> <?= h($item['stage_name']) ?></p>
-    <p><strong>Business owner:</strong> <?= h($item['owner_name']) ?></p>
+<?php require_once __DIR__ . '/includes/layout.php'; app_start($item['title'], $isAdmin ? 'matches.php' : 'investor_dashboard.php'); ?>
+<div class="narrow">
+  <p><a href="<?= $isAdmin ? 'matches.php' : 'investor_dashboard.php' ?>">← Back to opportunities</a></p>
+  <?php page_title($item['title']); ?>
+  <section class="card">
+    <dl class="details">
+      <div><dt>Required amount</dt><dd>LKR <?= number_format((float)$item['required_amount'], 2) ?></dd></div>
+      <div><dt>Business category</dt><dd><?= h($item['business_category']) ?></dd></div>
+      <div><dt>Product / service</dt><dd><?= h($item['product_category']) ?></dd></div>
+      <div><dt>District</dt><dd><?= h($item['district_name']) ?></dd></div>
+      <div><dt>Business stage</dt><dd><?= h($item['stage_name']) ?></dd></div>
+      <div><dt>Business owner</dt><dd><?= h($item['owner_name']) ?></dd></div>
+    </dl>
   </section>
-  <h2>Business Description</h2>
-  <p><?= nl2br(h($item['description'])) ?></p>
-
-  <?php if ($request): ?>
-    <div class="alert">You have already sent a connection request. Current status: <strong><?= h($request['request_status']) ?></strong>.</div>
+  <section class="card"><h2>Business description</h2><p><?= nl2br(h($item['description'])) ?></p></section>
+  <?php if ($isAdmin): ?>
+  <?php elseif ($request): ?>
+    <div class="alert">You have already sent a connection request. Current status: <?= status_badge($request['request_status']) ?></div>
   <?php else: ?>
-    <h2>Request an Introduction</h2>
-    <form method="post" action="send_connection_request.php">
-      <input type="hidden" name="listing_id" value="<?= (int)$item['listing_id'] ?>">
-      <input type="hidden" name="csrf_token" value="<?= h($_SESSION['csrf_token']) ?>">
-      <label>Message to the business owner (optional)
-        <textarea name="request_message" rows="4" maxlength="2000" placeholder="Briefly introduce yourself and explain why you would like to connect."></textarea>
-      </label>
-      <button class="btn full" type="submit">Send Connection Request</button>
-    </form>
+    <section class="card"><h2>Request an introduction</h2>
+      <form method="post" action="send_connection_request.php">
+        <input type="hidden" name="listing_id" value="<?= (int)$item['listing_id'] ?>">
+        <input type="hidden" name="csrf_token" value="<?= h($_SESSION['csrf_token']) ?>">
+        <label>Message to the business owner (optional)<textarea name="request_message" rows="4" maxlength="2000" placeholder="Introduce yourself and say why you would like to connect."></textarea></label>
+        <button class="btn" type="submit">Send connection request</button>
+      </form>
+    </section>
   <?php endif; ?>
-
-  <section class="disclaimer">
-    <strong>Platform disclaimer</strong>
-    <p>This request only asks to be introduced to the business owner. It is not an investment commitment or offer. Bussinessmen.lk does not handle funds or provide financial advice.</p>
-  </section>
-</main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="assets/js/premium.js?v=14"></script>
-</body>
-</html>
-
+  <?php if (!$isAdmin): ?><div class="note"><strong>Platform disclaimer</strong><p>This request only asks to be introduced to the business owner. It is not an investment commitment or offer. Bussinessmen.lk does not handle funds or provide financial advice.</p></div><?php endif; ?>
+</div>
+<?php app_end(); ?>

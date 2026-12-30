@@ -4,8 +4,7 @@ require_once __DIR__ . '/includes/auth.php';
 require_login();
 
 if (($_SESSION['role'] ?? '') !== 'investor') {
-    http_response_code(403);
-    exit('Access denied.');
+    deny_access('Access denied.');
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: investor_dashboard.php');
@@ -23,7 +22,7 @@ if (!$listingId || mb_strlen($message) > 2000) {
     exit;
 }
 
-$check = $pdo->prepare("SELECT listing_id FROM business_listings WHERE listing_id = ? AND listing_status = 'approved'");
+$check = $pdo->prepare("SELECT bl.listing_id FROM business_listings bl JOIN users u ON u.user_id = bl.user_id WHERE bl.listing_id = ? AND bl.listing_status = 'approved' AND u.account_status = 'active'");
 $check->execute([$listingId]);
 if (!$check->fetch()) {
     http_response_code(404);

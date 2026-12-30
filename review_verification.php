@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/auth.php';
 require_login();
-if (($_SESSION['role'] ?? '') !== 'admin') { http_response_code(403); exit('Access denied.'); }
+if (($_SESSION['role'] ?? '') !== 'admin') { deny_access('Access denied.'); }
 require_once __DIR__ . '/config/database.php';
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(405); exit('Method not allowed.'); }
 require_csrf_post();

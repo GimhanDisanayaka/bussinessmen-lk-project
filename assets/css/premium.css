@@ -165,3 +165,25 @@ border:1px solid #f3dcb655;-webkit-backdrop-filter:blur(18px) saturate(1.5);back
 .home input{accent-color:#e2c08d}
 @media(max-width:800px){.deck .fc{left:5%;right:5%;top:auto;bottom:11%;width:auto;max-width:none;padding:16px;background-color:#141416cc}.walktext{bottom:auto;top:4%}}
 @media(prefers-reduced-motion:reduce){.deck{position:static;display:grid;gap:12px;padding:16px}.deck .fc,.deck .go{position:static;width:auto;max-width:none}}
+
+/* Mobile responsiveness (360px, 390px, 768px) — media queries only, desktop unchanged */
+@media(max-width:768px){
+  .home .hero{min-height:auto;padding:32px 0 24px;gap:28px}
+  .home .hero h1{font-size:clamp(2rem,8.5vw,3.2rem);line-height:1.05}
+  .home .hero p{font-size:1rem}
+  .home .hero .btnx{margin-top:8px}
+  .home section+section{margin-top:72px}
+  #lkcities button{min-height:40px;padding:8px 13px;font-size:.85rem}
+  .card label{min-height:44px;align-items:center}
+  .home input[type=checkbox]{width:20px;height:20px;flex:none}
+  #amt{min-height:46px;font-size:16px}
+  .home footer{padding:32px 0 16px;overflow-wrap:anywhere}
+}
+@media(max-width:480px){
+  body.home{padding:0 16px 20px}
+  #walk{margin:0 -16px 32px}
+  #lk{height:320px}
+  .home .fee{padding:20px;gap:16px}
+  .home .card{padding:20px}
+  .home .hero .btnx{width:100%}
+}

@@ -66,7 +66,27 @@ body.walking header.nav:not(.open):not(:focus-within){translate:0 -140%}
 .stack h3{font-size:clamp(1.5rem,3.4vw,2.3rem)}.stack p{margin:0;font-size:1.08rem}
 @media(prefers-reduced-motion:reduce){.slot{position:static;margin-bottom:18px}}
 
-/* v14: new aurora + grid-floor background on every page except the dashboards */
-html:has(body:not(.dash)){background:radial-gradient(ellipse 80% 55% at 12% 0,#0f766e73,transparent 70%),radial-gradient(ellipse 70% 50% at 95% 15%,#3730a366,transparent 70%),radial-gradient(ellipse 90% 45% at 50% 105%,#b4530940,transparent 70%),#04131a;background-attachment:fixed;min-height:100%}
-html:has(body:not(.dash))::before{content:"";position:fixed;z-index:-1;pointer-events:none;left:-50%;right:-50%;bottom:0;height:55vh;background:repeating-linear-gradient(90deg,#5eead426 0 1px,transparent 1px 80px),repeating-linear-gradient(0deg,#5eead426 0 1px,transparent 1px 60px);transform-origin:50% 100%;transform:perspective(500px) rotateX(58deg);-webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000)}
+/* v14: new aurora + grid-floor background on every page */
+html:root:has(body){background:radial-gradient(ellipse 80% 55% at 12% 0,#0f766e73,transparent 70%),radial-gradient(ellipse 70% 50% at 95% 15%,#3730a366,transparent 70%),radial-gradient(ellipse 90% 45% at 50% 105%,#b4530940,transparent 70%),#04131a;background-attachment:fixed;min-height:100%}
+html:root:has(body)::before{content:"";position:fixed;z-index:-1;pointer-events:none;left:-50%;right:-50%;bottom:0;height:55vh;background:repeating-linear-gradient(90deg,#5eead426 0 1px,transparent 1px 80px),repeating-linear-gradient(0deg,#5eead426 0 1px,transparent 1px 60px);transform-origin:50% 100%;transform:perspective(500px) rotateX(58deg);-webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000)}
 html body.home{background:transparent}
+
+/* Mobile responsiveness (360px, 390px, 768px) — media queries only, desktop unchanged */
+@media(max-width:768px){
+  html{overflow-x:clip}
+  .menu{display:inline-flex;align-items:center;justify-content:center;min-height:44px;background:#ffffff12;border:1px solid var(--edge);color:var(--ink);border-radius:99px;padding:8px 18px;font:inherit;cursor:pointer}
+  .home .nav nav{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;flex-direction:column;align-items:stretch;text-align:center;padding:12px;gap:6px;border-radius:24px;background:#0b0b0cf2;border:1px solid var(--edge)}
+  .home .nav.open nav{display:flex}
+  .home .nav nav a{min-height:44px;display:flex;align-items:center;justify-content:center;padding:10px 16px}
+  .home .btnx{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+  .home .walktext{bottom:4%;left:5%;right:5%;max-width:none}
+  .home .walktext h2{font-size:clamp(1.5rem,6vw,2.2rem)}
+  .home .walktext p{font-size:.95rem}
+  .deck .go{left:5%;right:5%;bottom:24px;width:auto;text-align:center}
+  .deck .fc{left:5%;right:5%;bottom:84px;padding:16px}
+}
+@media(max-width:480px){
+  .home header.nav{width:calc(100% - 20px);padding:8px 8px 8px 12px}
+  .home .brand{font-size:.94rem;gap:8px}
+  .brand:before{width:30px;height:30px;border-radius:9px}
+}

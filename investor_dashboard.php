@@ -4,8 +4,7 @@ require_once __DIR__ . '/includes/auth.php';
 require_login();
 
 if (($_SESSION['role'] ?? '') !== 'investor') {
-    http_response_code(403);
-    exit('Access denied. This page is for investors only.');
+    deny_access('Access denied. This page is for investors only.');
 }
 
 $userId = (int)$_SESSION['user_id'];
@@ -47,7 +46,8 @@ if ($budgetPreference) {
          JOIN categories bc ON bc.category_id=bl.business_category_id
          JOIN categories pc ON pc.category_id=bl.product_category_id
          JOIN business_stages bs ON bs.stage_id=bl.stage_id
-         WHERE bl.listing_status='approved'"
+         JOIN users u ON u.user_id=bl.user_id
+         WHERE bl.listing_status='approved' AND u.account_status='active'"
     );
     $allListings = $allStmt->fetchAll();
 
@@ -120,7 +120,7 @@ $sql = "SELECT bl.listing_id, bl.title, bl.description, bl.required_amount, bl.c
         JOIN categories pc ON pc.category_id = bl.product_category_id
         JOIN business_stages bs ON bs.stage_id = bl.stage_id
         JOIN users u ON u.user_id = bl.user_id
-        WHERE bl.listing_status = 'approved'";
+        WHERE bl.listing_status = 'approved' AND u.account_status = 'active'";
 $params = [];
 if ($categoryId !== '') { $sql .= " AND bl.business_category_id = ?"; $params[] = $categoryId; }
 if ($districtId !== '') { $sql .= " AND bl.district_id = ?"; $params[] = $districtId; }
@@ -137,92 +137,57 @@ $sql .= " ORDER BY bl.created_at DESC";
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $listings = $stmt->fetchAll();
-$count = (int)$pdo->query("SELECT COUNT(*) FROM business_listings WHERE listing_status = 'approved'")->fetchColumn();
+$count = (int)$pdo->query("SELECT COUNT(*) FROM business_listings bl JOIN users u ON u.user_id = bl.user_id WHERE bl.listing_status = 'approved' AND u.account_status = 'active'")->fetchColumn();
 ?>
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Investor Dashboard | Bussinessmen.lk</title>
-<link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
-
-<link rel="stylesheet" href="assets/css/premium.css?v=14"><link rel="stylesheet" href="assets/css/luxe.css?v=14">
-</head>
-<body class="dash">
-<main class="container dashboard">
-<div class="topbar"><span class="eyebrow">BUSSINESSMEN.LK</span><nav><a href="investor_requests.php">My Connection Requests</a> &nbsp; <a href="logout.php">Logout</a></nav></div>
-<p class="eyebrow">INVESTOR AREA</p>
-<h1>Welcome, <?= h($_SESSION['full_name'] ?? 'Investor') ?></h1>
-<p class="muted">Explore approved business opportunities and discover recommendations based on your preferences.</p>
-
-<section class="panel">
-<strong><?= $count ?> approved listing<?= $count === 1 ? '' : 's' ?></strong>
-<p>Only listings approved by the platform administrator are shown here.</p>
-<p><a class="btn" href="investor_preferences.php">Edit Investment Preferences</a> <a class="btn btn-secondary" href="matches.php">View All Match Results</a></p>
-</section>
-
-<section>
-<div class="section-head"><h2>Recommended for You</h2><a href="matches.php">View all matches →</a></div>
+<?php require_once __DIR__ . '/includes/layout.php'; app_start('Dashboard', 'investor_dashboard.php');
+page_title('Welcome, ' . ($_SESSION['full_name'] ?? 'Investor'), $count . ' approved listing' . ($count === 1 ? '' : 's') . ' available', '<a class="btn btn-secondary" href="investor_preferences.php">Edit preferences</a>'); ?>
+<div class="section-head"><h2>Recommended for you</h2><a href="matches.php">View all matches →</a></div>
 <?php if (!$budgetPreference): ?>
-<div class="info"><strong>Set your investment preferences to see recommendations.</strong><p>Add your minimum and maximum budget and choose any business interests you prefer.</p><a class="btn" href="investor_preferences.php">Set Preferences</a></div>
+  <section class="card empty"><h3>Set your investment preferences</h3><p class="muted">Add your budget and interests to see recommendations.</p><a class="btn" href="investor_preferences.php">Set preferences</a></section>
 <?php elseif (!$recommended): ?>
-<div class="info">There are no approved business listings available to match at the moment. Please check again later.</div>
+  <section class="card empty"><p class="muted">There are no approved listings to match yet.</p></section>
 <?php else: ?>
-<div class="recommend-grid">
-<?php foreach ($recommended as $item): ?>
-<article class="recommend-card">
-<div class="section-head"><span class="eyebrow">MATCH SCORE</span><span class="score"><?= (int)$item['match_score'] ?><small>/100</small></span></div>
-<div class="match-label"><?= h($item['match_label']) ?></div>
-<h3><?= h($item['title']) ?></h3>
-<p class="meta"><?= h($item['business_category']) ?> · <?= h($item['product_category']) ?></p>
-<p class="amount">LKR <?= number_format((float)$item['required_amount'], 2) ?></p>
-<p class="meta"><?= h($item['district_name']) ?>, <?= h($item['province_name']) ?> · <?= h($item['stage_name']) ?></p>
-<a class="btn" href="listing_details.php?id=<?= (int)$item['listing_id'] ?>">View Details</a>
-</article>
-<?php endforeach; ?>
-</div>
+  <div class="grid">
+  <?php foreach ($recommended as $item): ?>
+    <article class="card">
+      <div class="head-row"><span class="badge"><?= h($item['match_label']) ?></span><span class="score"><?= (int)$item['match_score'] ?><small>/100</small></span></div>
+      <div class="meter"><i style="width:<?= (int)$item['match_score'] ?>%"></i></div>
+      <h3><?= h($item['title']) ?></h3>
+      <p class="meta"><?= h($item['business_category']) ?> · <?= h($item['product_category']) ?></p>
+      <p class="amount">LKR <?= number_format((float)$item['required_amount'], 2) ?></p>
+      <p class="meta"><?= h($item['district_name']) ?>, <?= h($item['province_name']) ?> · <?= h($item['stage_name']) ?></p>
+      <a class="btn" href="listing_details.php?id=<?= (int)$item['listing_id'] ?>">View details</a>
+    </article>
+  <?php endforeach; ?>
+  </div>
 <?php endif; ?>
-</section>
-
-<h2>Browse Business Opportunities</h2>
-<form method="get" class="filters">
-<label>Search<input type="text" name="search" value="<?= h($search) ?>" placeholder="Business or product"></label>
-<label>Business category<select name="category"><option value="">All categories</option>
-<?php foreach ($categories as $c): ?><option value="<?= (int)$c['category_id'] ?>" <?= (string)$categoryId === (string)$c['category_id'] ? 'selected' : '' ?>><?= h($c['category_name']) ?></option><?php endforeach; ?>
-</select></label>
-<label>District<select name="district"><option value="">All districts</option>
-<?php foreach ($districts as $d): ?><option value="<?= (int)$d['district_id'] ?>" <?= (string)$districtId === (string)$d['district_id'] ? 'selected' : '' ?>><?= h($d['district_name']) ?></option><?php endforeach; ?>
-</select></label>
-<label>Maximum amount (LKR)<input type="number" name="max_amount" min="0" step="0.01" value="<?= h($maxAmount) ?>" placeholder="e.g. 200000"></label>
-<button class="btn" type="submit">Apply filters</button><a class="btn btn-secondary" href="investor_dashboard.php">Clear</a>
+<h2>Browse opportunities</h2>
+<form method="get" class="card filters">
+  <label>Search<input type="text" name="search" value="<?= h($search) ?>" placeholder="Business or product"></label>
+  <label>Category<select name="category"><option value="">All categories</option>
+    <?php foreach ($categories as $c): ?><option value="<?= (int)$c['category_id'] ?>" <?= (string)$categoryId === (string)$c['category_id'] ? 'selected' : '' ?>><?= h($c['category_name']) ?></option><?php endforeach; ?>
+  </select></label>
+  <label>District<select name="district"><option value="">All districts</option>
+    <?php foreach ($districts as $d): ?><option value="<?= (int)$d['district_id'] ?>" <?= (string)$districtId === (string)$d['district_id'] ? 'selected' : '' ?>><?= h($d['district_name']) ?></option><?php endforeach; ?>
+  </select></label>
+  <label>Maximum amount (LKR)<input type="number" name="max_amount" min="0" step="0.01" value="<?= h($maxAmount) ?>"></label>
+  <div class="actions"><button class="btn" type="submit">Apply</button><a class="btn btn-secondary" href="investor_dashboard.php">Clear</a></div>
 </form>
-
-<h2>Available Business Opportunities</h2>
 <?php if (!$listings): ?>
-<section class="panel"><h3>No matching listings found</h3><p>Try changing your filters, or check again later as more businesses are approved.</p></section>
+  <section class="card empty"><h3>No matching listings</h3><p class="muted">Try changing your filters.</p></section>
 <?php else: ?>
-<div class="cards">
-<?php foreach ($listings as $item): ?>
-<article class="business-card">
-<h3><?= h($item['title']) ?></h3>
-<p class="meta"><?= h($item['business_category']) ?> · <?= h($item['product_category']) ?></p>
-<p class="amount">LKR <?= number_format((float)$item['required_amount'], 2) ?></p>
-<p class="meta"><?= h($item['district_name']) ?> · <?= h($item['stage_name']) ?></p>
-<p><?= h(mb_strimwidth($item['description'], 0, 150, '…')) ?></p>
-<a class="btn" href="listing_details.php?id=<?= (int)$item['listing_id'] ?>">View Details</a>
-</article>
-<?php endforeach; ?>
-</div>
+  <div class="grid">
+  <?php foreach ($listings as $item): ?>
+    <article class="card">
+      <h3><?= h($item['title']) ?></h3>
+      <p class="meta"><?= h($item['business_category']) ?> · <?= h($item['product_category']) ?></p>
+      <p class="amount">LKR <?= number_format((float)$item['required_amount'], 2) ?></p>
+      <p class="meta"><?= h($item['district_name']) ?> · <?= h($item['stage_name']) ?></p>
+      <p><?= h(mb_strimwidth($item['description'], 0, 150, '…')) ?></p>
+      <a class="btn btn-secondary" href="listing_details.php?id=<?= (int)$item['listing_id'] ?>">View details</a>
+    </article>
+  <?php endforeach; ?>
+  </div>
 <?php endif; ?>
-
-<section class="disclaimer">
-<strong>Important reminder</strong>
-<p>Match scores are automated compatibility estimates based only on preferences entered by the investor. They are not investment recommendations, guarantees, or assessments of business quality. Bussinessmen.lk is an introduction platform only. It does not process investments or provide investment advice. Independently verify all business information and seek professional advice before making decisions. Approval is an internal platform review, not a government certification or guarantee.</p>
-</section>
-</main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="assets/js/premium.js?v=14"></script>
-</body>
-</html>
-
-
+<div class="note"><strong>Important reminder</strong><p>Match scores are automated compatibility estimates based only on preferences entered by the investor. They are not investment recommendations, guarantees, or assessments of business quality. Bussinessmen.lk is an introduction platform only. It does not process investments or provide investment advice. Independently verify all business information and seek professional advice before making decisions. Approval is an internal platform review, not a government certification or guarantee.</p></div>
+<?php app_end(); ?>

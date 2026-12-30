@@ -2,7 +2,7 @@
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/auth.php';
 require_login();
-if (($_SESSION['role'] ?? '') !== 'owner') { http_response_code(403); exit('Access denied. Business owners only.'); }
+if (($_SESSION['role'] ?? '') !== 'owner') { deny_access('Access denied. Business owners only.'); }
 
 $userId = (int)$_SESSION['user_id'];
 if (empty($_SESSION['csrf_token'])) $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -35,7 +35,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $stmt = $pdo->prepare(
     "SELECT cr.request_id, cr.request_message, cr.request_status, cr.created_at,
-            bl.listing_id, bl.title AS listing_title, u.full_name AS investor_name, u.email AS investor_email
+            bl.listing_id, bl.title AS listing_title, u.full_name AS investor_name,
+            CASE WHEN cr.request_status = 'accepted' THEN u.email ELSE NULL END AS investor_email
      FROM connection_requests cr
      JOIN business_listings bl ON bl.listing_id = cr.listing_id
      JOIN users u ON u.user_id = cr.sender_id
@@ -45,35 +46,27 @@ $stmt = $pdo->prepare(
 $stmt->execute([$userId]);
 $requests = $stmt->fetchAll();
 ?>
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Connection Requests | Bussinessmen.lk</title><link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
-<link rel="stylesheet" href="assets/css/premium.css?v=14"><link rel="stylesheet" href="assets/css/luxe.css?v=14">
-</head><body><main class="wrap">
-<div class="topbar"><span class="eyebrow">BUSSINESSMEN.LK</span><a href="owner_dashboard.php">Owner Dashboard</a></div>
-<p class="eyebrow">BUSINESS OWNER AREA</p><h1>Connection Requests</h1>
-<p class="muted">Review investors who want to connect about your approved business listings.</p>
-<?php if ($notice): ?><div class="notice"><?= h($notice) ?></div><?php endif; ?>
-<?php if ($error): ?><div class="error"><?= h($error) ?></div><?php endif; ?>
-<?php if (!$requests): ?><section class="request"><h3>No connection requests yet</h3><p class="meta">When an investor sends a request for one of your listings, it will appear here.</p></section>
+<?php require_once __DIR__ . '/includes/layout.php'; app_start('Connection requests', 'owner_connection_requests.php'); ?>
+<div class="narrow">
+<?php page_title('Connection requests', 'Investors who want to connect about your listings.'); ?>
+<?php if ($notice): ?><div class="alert alert-success"><?= h($notice) ?></div><?php endif; ?>
+<?php if ($error): ?><div class="alert alert-error"><?= h($error) ?></div><?php endif; ?>
+<?php if (!$requests): ?>
+  <section class="card empty"><h3>No connection requests yet</h3><p class="muted">Requests for your listings will appear here.</p></section>
 <?php else: foreach ($requests as $r): ?>
-<article class="request">
-<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
-<div><h3><?= h($r['listing_title']) ?></h3><p class="meta">Investor: <?= h($r['investor_name']) ?> · <?= h($r['investor_email']) ?></p><p class="meta">Received: <?= h($r['created_at']) ?></p></div>
-<div class="status"><?= h($r['request_status']) ?></div>
-</div>
-<p><?= nl2br(h($r['request_message'] ?? 'No message was included.')) ?></p>
-<?php if ($r['request_status'] === 'pending'): ?>
-<div class="actions">
-<form class="inline" method="post"><input type="hidden" name="csrf_token" value="<?= h($csrf) ?>"><input type="hidden" name="request_id" value="<?= (int)$r['request_id'] ?>"><input type="hidden" name="action" value="accept"><button class="btn" type="submit">Accept Request</button></form>
-<form class="inline" method="post" onsubmit="return confirm('Reject this connection request?');"><input type="hidden" name="csrf_token" value="<?= h($csrf) ?>"><input type="hidden" name="request_id" value="<?= (int)$r['request_id'] ?>"><input type="hidden" name="action" value="reject"><button class="btn btn-secondary" type="submit">Reject</button></form>
-</div>
-<?php elseif ($r['request_status'] === 'accepted'): ?>
-<p><a class="btn" href="conversation.php?request_id=<?= (int)$r['request_id'] ?>">Open Conversation</a></p>
-<?php endif; ?>
-</article>
+  <article class="card">
+    <div class="head-row"><h3><?= h($r['listing_title']) ?></h3><?= status_badge($r['request_status']) ?></div>
+    <p class="meta">Investor: <?= h($r['investor_name']) ?><?= $r['request_status'] === 'accepted' && $r['investor_email'] !== null ? ' · ' . h($r['investor_email']) : '' ?> · Received: <?= h($r['created_at']) ?></p>
+    <p><?= nl2br(h($r['request_message'] ?? 'No message was included.')) ?></p>
+    <?php if ($r['request_status'] === 'pending'): ?>
+      <div class="actions">
+        <form method="post"><input type="hidden" name="csrf_token" value="<?= h($csrf) ?>"><input type="hidden" name="request_id" value="<?= (int)$r['request_id'] ?>"><input type="hidden" name="action" value="accept"><button class="btn" type="submit">Accept</button></form>
+        <form method="post" onsubmit="return confirm('Reject this connection request?');"><input type="hidden" name="csrf_token" value="<?= h($csrf) ?>"><input type="hidden" name="request_id" value="<?= (int)$r['request_id'] ?>"><input type="hidden" name="action" value="reject"><button class="btn btn-danger" type="submit">Reject</button></form>
+      </div>
+    <?php elseif ($r['request_status'] === 'accepted'): ?>
+      <div class="actions"><a class="btn" href="conversation.php?request_id=<?= (int)$r['request_id'] ?>">Open conversation</a></div>
+    <?php endif; ?>
+  </article>
 <?php endforeach; endif; ?>
-</main><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="assets/js/premium.js?v=14"></script>
-</body></html>
-
-
+</div>
+<?php app_end(); ?>

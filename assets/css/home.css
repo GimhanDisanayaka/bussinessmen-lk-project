@@ -1,0 +1,53 @@
+/* Home page only. Uses the variables in app.css */
+html{scroll-behavior:smooth}
+.nav{position:fixed;z-index:10;top:12px;left:50%;transform:translateX(-50%);width:min(1140px,calc(100% - 24px));display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:#0b0b0de0;backdrop-filter:blur(10px);transition:translate .3s}
+.nav nav{display:flex;align-items:center;gap:22px}
+.nav nav a:not(.btn){color:var(--muted);font-weight:600}
+.menu{display:none}
+body.walking .nav:not(.open):not(:focus-within){translate:0 -140%}
+
+/* Walk-in hero */
+#walk{height:350vh}
+#walk .pin{position:sticky;top:0;height:100vh;overflow:hidden;background:#000}
+#walk canvas{display:block;width:100%;height:100%;background:#000 url(../frames/f001.jpg) center/cover no-repeat}
+.walktext{position:absolute;left:5%;bottom:7%;max-width:480px;text-shadow:0 2px 14px #000;z-index:2}
+.walktext h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.05}
+.walktext small{display:block;margin-top:12px;opacity:.7}
+.deck{position:absolute;inset:0;perspective:1100px;pointer-events:none}
+.fc{position:absolute;left:2.5%;top:46%;width:min(21%,280px);padding:18px;border-radius:var(--radius);border:1px solid var(--line);background:#131316e6;color:var(--text);opacity:0;visibility:hidden;pointer-events:auto;transform:var(--move)}
+.fc[data-side="1"]{left:auto;right:2.5%}
+.fc:nth-child(n+3){top:69%}
+.fc p{margin:0;color:var(--muted);font-size:.9rem}
+.bar{display:block;height:6px;margin-top:10px;border-radius:99px;background:linear-gradient(90deg,var(--gold) var(--fill,0%),var(--surface-2) 0)}
+.deck .go{position:absolute;bottom:5%;left:calc(50% - 90px);width:180px;pointer-events:auto;transform:var(--move)}
+
+main{max-width:1140px;margin:0 auto;padding:0 20px}
+main section{padding-top:80px;scroll-margin-top:20px}
+main h2{font-size:clamp(1.6rem,3vw,2.2rem);margin-bottom:20px}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.cols.four{grid-template-columns:repeat(4,1fr)}
+.cols .card{margin:0}
+.step{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--gold);color:var(--gold);margin-bottom:14px;font-weight:700}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.split .card{margin:0;padding:28px}
+.big{font:500 2rem var(--serif)}
+.checks .check{margin-bottom:10px}.checks b{margin-left:auto;color:var(--muted)}
+main section.cta{margin-top:80px;text-align:center;padding:48px 20px}
+footer{margin-top:80px;padding:28px 20px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:.85rem}
+
+@media(max-width:900px){.cols,.cols.four{grid-template-columns:1fr 1fr}.split{grid-template-columns:1fr}}
+@media(max-width:800px){
+  .menu{display:inline-flex}
+  .nav nav{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;flex-direction:column;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+  .nav.open nav{display:flex}
+  .walktext{right:5%;bottom:4%}
+  .deck .fc{left:5%;right:5%;top:auto;bottom:10%;width:auto}
+  .deck .go{bottom:2%}
+}
+@media(max-width:560px){.cols,.cols.four{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  #walk{height:auto}
+  .deck{position:static;display:grid;gap:12px;padding:16px}
+  .deck .fc,.deck .go{position:static;width:auto;opacity:1;visibility:visible}
+}

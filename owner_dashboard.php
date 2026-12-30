@@ -4,8 +4,7 @@ require_once __DIR__ . '/includes/auth.php';
 require_login();
 
 if (($_SESSION['role'] ?? '') !== 'owner') {
-    http_response_code(403);
-    exit('Access denied. This page is for business owners only.');
+    deny_access('Access denied. This page is for business owners only.');
 }
 
 $userId = (int)$_SESSION['user_id'];
@@ -55,68 +54,29 @@ function status_class(string $status): string {
     };
 }
 ?>
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Business Owner Dashboard | Bussinessmen.lk</title>
-  <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
-  
-<link rel="stylesheet" href="assets/css/premium.css?v=14"><link rel="stylesheet" href="assets/css/luxe.css?v=14">
-</head>
-<body class="dash">
-<main class="container dashboard">
-  <div class="topbar"><span class="eyebrow">BUSSINESSMEN.LK</span><nav><a href="verification.php">Business Verification</a> &nbsp; <a href="owner_connection_requests.php">Connection Requests (<?= $pendingRequests ?> pending)</a> &nbsp; <a href="logout.php">Logout</a></nav></div>
-  <p class="eyebrow">BUSINESS OWNER AREA</p>
-  <h1>Welcome, <?= h($_SESSION['full_name'] ?? 'Business Owner') ?></h1>
-  <p class="muted">Manage your business profile and investment opportunity listings.</p>
-
-  <section class="panel">
-    <p class="small">BUSINESS PROFILE</p>
-    <h2><?= h($businessName) ?></h2>
-    <p class="muted">Your registered business profile.</p>
-  </section>
-
-  <div class="stats">
-    <div class="stat"><span class="muted">Total listings</span><strong><?= (int)($counts['total'] ?? 0) ?></strong></div>
-    <div class="stat"><span class="muted">Pending review</span><strong><?= (int)($counts['pending'] ?? 0) ?></strong></div>
-    <div class="stat"><span class="muted">Approved listings</span><strong><?= (int)($counts['approved'] ?? 0) ?></strong></div>
+<?php require_once __DIR__ . '/includes/layout.php'; app_start('Dashboard', 'owner_dashboard.php');
+page_title('Welcome, ' . ($_SESSION['full_name'] ?? 'Business Owner'), $businessName, '<a class="btn" href="add_listing.php">+ Add listing</a>'); ?>
+<?php if (isset($_GET['created'])): ?><div class="alert alert-success">Listing submitted. It is waiting for admin review.</div><?php endif; ?>
+<div class="stats">
+  <div class="stat"><span>Total listings</span><strong><?= (int)($counts['total'] ?? 0) ?></strong></div>
+  <div class="stat"><span>Pending review</span><strong><?= (int)($counts['pending'] ?? 0) ?></strong></div>
+  <div class="stat"><span>Approved</span><strong><?= (int)($counts['approved'] ?? 0) ?></strong></div>
+  <div class="stat"><span>New connection requests</span><strong><?= $pendingRequests ?></strong></div>
+</div>
+<h2>My business listings</h2>
+<?php if (!$listings): ?>
+  <section class="card empty"><h3>No listings yet</h3><p class="muted">Create your first listing. An administrator will review it.</p><a class="btn" href="add_listing.php">Create first listing</a></section>
+<?php else: ?>
+  <div class="grid">
+  <?php foreach ($listings as $item): ?>
+    <article class="card">
+      <div class="head-row"><h3><?= h($item['title']) ?></h3><?= status_badge($item['listing_status']) ?></div>
+      <p class="meta"><?= h($item['business_category']) ?> · <?= h($item['product_category']) ?> · <?= h($item['district_name']) ?></p>
+      <p class="amount">LKR <?= number_format((float)$item['required_amount'], 2) ?></p>
+      <p class="meta">Stage: <?= h($item['stage_name']) ?> · Created <?= h(date('Y-m-d', strtotime($item['created_at']))) ?></p>
+    </article>
+  <?php endforeach; ?>
   </div>
-
-  <div class="topbar">
-    <h2>My Business Listings</h2>
-    <a class="btn" href="add_listing.php">+ Add Listing</a>
-  </div>
-
-  <?php if (!$listings): ?>
-    <section class="panel">
-      <h3>No listings yet</h3>
-      <p>Create your first business opportunity listing. It will be submitted as pending for admin review.</p>
-      <a class="btn" href="add_listing.php">Create First Listing</a>
-    </section>
-  <?php else: ?>
-    <?php foreach ($listings as $item): ?>
-      <article class="listing">
-        <div class="listing-head">
-          <h3><?= h($item['title']) ?></h3>
-          <span class="status <?= status_class($item['listing_status']) ?>"><?= h($item['listing_status']) ?></span>
-        </div>
-        <p class="meta"><?= h($item['business_category']) ?> · <?= h($item['product_category']) ?> · <?= h($item['district_name']) ?></p>
-        <p>Required amount: <strong>LKR <?= number_format((float)$item['required_amount'], 2) ?></strong></p>
-        <p class="meta">Stage: <?= h($item['stage_name']) ?> · Created: <?= h(date('Y-m-d', strtotime($item['created_at']))) ?></p>
-      </article>
-    <?php endforeach; ?>
-  <?php endif; ?>
-
-  <section class="disclaimer">
-    <strong>Platform reminder</strong>
-    <p>Bussinessmen.lk is an introduction platform only. It does not process investments or provide financial advice. Listing approval is an internal platform review and is not a government certification or guarantee.</p>
-  </section>
-</main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="assets/js/premium.js?v=14"></script>
-</body>
-</html>
-
-
+<?php endif; ?>
+<div class="note"><strong>Platform reminder</strong><p>Bussinessmen.lk is an introduction platform only. It does not process investments or provide financial advice. Listing approval is an internal platform review and is not a government certification or guarantee.</p></div>
+<?php app_end(); ?>

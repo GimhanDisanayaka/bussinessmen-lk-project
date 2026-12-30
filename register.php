@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/google_oauth.php';
 
 if (!empty($_SESSION['user_id'])) {
     header('Location: dashboard.php');
@@ -8,11 +9,24 @@ if (!empty($_SESSION['user_id'])) {
 }
 
 $errors = [];
+$notice = (string)($_SESSION['auth_notice'] ?? '');
+if (!empty($_SESSION['auth_error'])) {
+    $errors[] = (string)$_SESSION['auth_error'];
+}
+if (!empty($_SESSION['auth_errors']) && is_array($_SESSION['auth_errors'])) {
+    foreach ($_SESSION['auth_errors'] as $flashErr) {
+        $errors[] = (string)$flashErr;
+    }
+}
+$savedForm = is_array($_SESSION['google_register_form'] ?? null) ? $_SESSION['google_register_form'] : null;
+unset($_SESSION['auth_notice'], $_SESSION['auth_error'], $_SESSION['auth_errors'], $_SESSION['google_register_form']);
+
 $fullName = '';
 $email = '';
 $phone = '';
-$role = 'owner';
-$businessName = '';
+$role = $savedForm && in_array($savedForm['role'] ?? '', ['owner', 'investor'], true) ? $savedForm['role'] : 'owner';
+$businessName = $savedForm ? (string)($savedForm['business_name'] ?? '') : '';
+$accepted = $savedForm ? !empty($savedForm['accepted']) : false;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf_post();
@@ -76,93 +90,68 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             header('Location: dashboard.php');
             exit;
-        } catch (RuntimeException $e) {
-            if ($pdo->inTransaction()) $pdo->rollBack();
-            $errors[] = $e->getMessage();
         } catch (PDOException $e) {
+            // Must come before RuntimeException: PDOException is a subclass of it.
             if ($pdo->inTransaction()) $pdo->rollBack();
             error_log($e->getMessage());
             $errors[] = 'Registration could not be completed. Please check the database setup and try again.';
+        } catch (RuntimeException $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            $errors[] = $e->getMessage();
         }
     }
 }
 ?>
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Create account | Bussinessmen.lk</title>
-  <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
-<link rel="stylesheet" href="assets/css/premium.css?v=14"><link rel="stylesheet" href="assets/css/luxe.css?v=14">
-</head>
-<body>
-<main class="container form-wrap">
-  <a class="back-link" href="index.php">← Home</a>
-  <p class="eyebrow">BUSSINESSMEN.LK</p>
+<?php require_once __DIR__ . '/includes/layout.php'; auth_start('Create account'); ?>
   <h1>Create your account</h1>
-  <p class="muted">Register as a business owner or an investor.</p>
-
+  <p class="muted">Choose how you want to use the platform.</p>
+  <?php if ($notice): ?><div class="alert"><?= h($notice) ?></div><?php endif; ?>
   <?php if ($errors): ?>
     <div class="alert alert-error"><strong>Please correct the following:</strong><ul>
       <?php foreach ($errors as $error): ?><li><?= h($error) ?></li><?php endforeach; ?>
     </ul></div>
   <?php endif; ?>
-
   <form method="post" action="register.php" novalidate>
     <input type="hidden" name="csrf_token" value="<?= h(csrf_token()) ?>">
-    <label>Full name
-      <input type="text" name="full_name" maxlength="100" value="<?= h($fullName) ?>" required>
-    </label>
-    <label>Email address
-      <input type="email" name="email" maxlength="150" value="<?= h($email) ?>" required>
-    </label>
-    <label>Phone number (optional)
-      <input type="tel" name="phone" maxlength="20" value="<?= h($phone) ?>">
-    </label>
-    <label>Account type
-      <select name="role" id="role" required>
-        <option value="owner" <?= $role === 'owner' ? 'selected' : '' ?>>Business Owner</option>
-        <option value="investor" <?= $role === 'investor' ? 'selected' : '' ?>>Investor</option>
-      </select>
-    </label>
-    <div id="business-field">
-      <label>Business name
-        <input type="text" name="business_name" maxlength="150" value="<?= h($businessName) ?>" placeholder="Enter your business name">
+    <fieldset class="roles">
+      <legend>Account type</legend>
+      <label><input type="radio" name="role" value="owner" <?= $role !== 'investor' ? 'checked' : '' ?>><span>Business owner<small>List my business</small></span></label>
+      <label><input type="radio" name="role" value="investor" <?= $role === 'investor' ? 'checked' : '' ?>><span>Investor<small>Find businesses</small></span></label>
+    </fieldset>
+    <div class="row">
+      <label>Full name<input type="text" name="full_name" maxlength="100" value="<?= h($fullName) ?>" required autocomplete="name"></label>
+      <label>Phone (optional)<input type="tel" name="phone" maxlength="20" value="<?= h($phone) ?>" autocomplete="tel"></label>
+    </div>
+    <label>Email address<input type="email" name="email" maxlength="150" value="<?= h($email) ?>" required autocomplete="email"></label>
+    <label id="business-field">Business name<input type="text" name="business_name" maxlength="150" value="<?= h($businessName) ?>"></label>
+    <div class="row">
+      <label class="password">Password (8+ characters)
+        <input type="password" id="password" name="password" minlength="8" required autocomplete="new-password">
+        <button type="button" data-toggle="password">Show</button>
+      </label>
+      <label class="password">Confirm password
+        <input type="password" id="confirm" name="confirm_password" minlength="8" required autocomplete="new-password">
+        <button type="button" data-toggle="confirm">Show</button>
       </label>
     </div>
-    <label>Password (minimum 8 characters)
-      <input type="password" name="password" minlength="8" required autocomplete="new-password">
-    </label>
-    <label>Confirm password
-      <input type="password" name="confirm_password" minlength="8" required autocomplete="new-password">
-    </label>
-
-    <div class="disclaimer">
+    <div class="note">
       <strong>Important platform disclaimer</strong>
       <p>Bussinessmen.lk is an introduction platform only. It does not accept, hold, transfer or process investment funds, and it does not provide investment or financial advice. Users must independently verify businesses and information and seek appropriate professional advice before making decisions. No investment outcome is guaranteed.</p>
-      <label class="check-label">
-        <input type="checkbox" name="accept_disclaimer" value="1" required>
-        I have read and agree to this disclaimer.
-      </label>
     </div>
+    <label class="check" style="margin-bottom:16px"><input type="checkbox" name="accept_disclaimer" value="1" <?= $accepted ? 'checked' : '' ?> required> I have read and agree to this disclaimer.</label>
     <button class="btn full" type="submit">Create account</button>
+    <p class="muted small center" style="margin:14px 0">or</p>
+    <button class="btn btn-secondary full" type="submit" name="intent" value="register" formaction="google_start.php" formnovalidate><?= google_button_icon() ?>Continue with Google</button>
   </form>
-  <p class="small center">Already registered? <a href="login.php">Login here</a>.</p>
-</main>
-<script>
-const roleSelect = document.getElementById('role');
-const businessField = document.getElementById('business-field');
-function updateBusinessField() {
-  const isOwner = roleSelect.value === 'owner';
-  businessField.hidden = !isOwner;
-  businessField.querySelector('input').required = isOwner;
-}
-roleSelect.addEventListener('change', updateBusinessField);
-updateBusinessField();
-</script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="assets/js/premium.js?v=14"></script>
-</body>
-</html>
-
+  <p class="small center" style="margin-top:18px">Already registered? <a href="login.php">Log in</a></p>
+  <script>
+  const field = document.getElementById('business-field');
+  function updateBusinessField() {
+    const isOwner = document.querySelector('[name=role]:checked').value === 'owner';
+    field.hidden = !isOwner;
+    field.querySelector('input').required = isOwner;
+  }
+  document.querySelectorAll('[name=role]').forEach(r => r.addEventListener('change', updateBusinessField));
+  updateBusinessField();
+  </script>
+<?php auth_end(); ?>

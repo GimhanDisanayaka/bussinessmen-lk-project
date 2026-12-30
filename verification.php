@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/auth.php';
 require_login();
-if (($_SESSION['role'] ?? '') !== 'owner') { http_response_code(403); exit('Access denied.'); }
+if (($_SESSION['role'] ?? '') !== 'owner') { deny_access('Access denied.'); }
 require_once __DIR__ . '/config/database.php';
 $userId = (int)$_SESSION['user_id'];
 
@@ -46,31 +46,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 if (empty($_SESSION['csrf_token'])) { $_SESSION['csrf_token'] = bin2hex(random_bytes(32)); }
 ?>
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Business Verification</title><link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>"><link rel="stylesheet" href="assets/css/premium.css?v=14"><link rel="stylesheet" href="assets/css/luxe.css?v=14">
-</head>
-<body><main class="container">
-<h1>Business Verification</h1>
-<p>Submit your Business Registration (BR) number and one supporting document for internal review by the Bussinessmen.lk admin team.</p>
-<p><strong>Important:</strong> This is an internal platform review only. It is not government certification or a guarantee of business legitimacy.</p>
-<?php if (isset($_GET['submitted'])): ?><p class="success">Your verification request was submitted.</p><?php endif; ?>
-<?php if ($error): ?><p class="error"><?= h($error) ?></p><?php endif; ?>
+<?php require_once __DIR__ . '/includes/layout.php'; app_start('Verification', 'verification.php'); ?>
+<div class="narrow">
+<?php page_title('Business verification', 'Submit your BR number and one supporting document for review.'); ?>
+<?php if (isset($_GET['submitted'])): ?><div class="alert alert-success">Your verification request was submitted.</div><?php endif; ?>
+<?php if ($error): ?><div class="alert alert-error"><?= h($error) ?></div><?php endif; ?>
 <?php if ($current): ?>
-<section class="card"><h2>Latest submission</h2>
-<p><strong>BR Number:</strong> <?= h($current['br_number']) ?></p>
-<p><strong>Status:</strong> <?= h($current['verification_status'] === 'reviewed' ? 'Approved' : ucfirst($current['verification_status'])) ?></p>
-<p><strong>Submitted:</strong> <?= h($current['submitted_at']) ?></p>
-<?php if (!empty($current['admin_notes'])): ?><p><strong>Admin note:</strong> <?= h($current['admin_notes']) ?></p><?php endif; ?>
-</section>
+  <section class="card"><div class="head-row"><h2>Latest submission</h2><?= status_badge($current['verification_status']) ?></div>
+    <dl class="details">
+      <div><dt>BR number</dt><dd><?= h($current['br_number']) ?></dd></div>
+      <div><dt>Submitted</dt><dd><?= h($current['submitted_at']) ?></dd></div>
+      <?php if (!empty($current['admin_notes'])): ?><div><dt>Admin note</dt><dd><?= h($current['admin_notes']) ?></dd></div><?php endif; ?>
+    </dl>
+  </section>
 <?php endif; ?>
-<section class="card"><h2>Submit / Resubmit documents</h2>
-<form method="post" enctype="multipart/form-data">
-<input type="hidden" name="csrf_token" value="<?= h($_SESSION['csrf_token']) ?>">
-<label>Business Registration (BR) Number</label><input name="br_number" maxlength="80" required>
-<label>Supporting document (PDF, JPG, PNG — max 5 MB)</label><input type="file" name="supporting_document" accept=".pdf,.jpg,.jpeg,.png" required>
-<button type="submit">Submit for Review</button>
-</form></section>
-<p><a href="owner_dashboard.php">Back to Owner Dashboard</a></p>
-</main><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="assets/js/premium.js?v=14"></script>
-</body></html>
-
+<section class="card"><h2>Submit or resubmit</h2>
+  <form method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="<?= h($_SESSION['csrf_token']) ?>">
+    <label>Business Registration (BR) number<input name="br_number" maxlength="80" required></label>
+    <label>Supporting document (PDF, JPG, PNG, max 5 MB)<input type="file" name="supporting_document" accept=".pdf,.jpg,.jpeg,.png" required></label>
+    <button class="btn" type="submit">Submit for review</button>
+  </form>
+</section>
+<div class="note"><strong>Important</strong><p>This is an internal platform review only. It is not government certification or a guarantee of business legitimacy.</p></div>
+</div>
+<?php app_end(); ?>

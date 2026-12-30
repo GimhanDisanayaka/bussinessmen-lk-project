@@ -3,9 +3,9 @@ require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/auth.php';
 require_login();
 
-if (($_SESSION['role'] ?? '') !== 'investor') {
-    http_response_code(403);
-    exit('Access denied. This page is for investors only.');
+$isAdmin = ($_SESSION['role'] ?? '') === 'admin';
+if (!$isAdmin && ($_SESSION['role'] ?? '') !== 'investor') {
+    deny_access('Access denied. This page is for investors only.');
 }
 $userId = (int)$_SESSION['user_id'];
 
@@ -44,7 +44,7 @@ $listings = $pdo->query(
      JOIN categories pc ON pc.category_id=bl.product_category_id
      JOIN business_stages bs ON bs.stage_id=bl.stage_id
      JOIN users u ON u.user_id=bl.user_id
-     WHERE bl.listing_status='approved'
+     WHERE bl.listing_status='approved' AND u.account_status='active'
      ORDER BY bl.created_at DESC"
 )->fetchAll();
 
@@ -101,51 +101,34 @@ foreach ($listings as $item) {
     $item['match_label'] = $label;
     $results[] = $item;
 }
-usort($results, fn($a, $b) => $b['match_score'] <=> $a['match_score']);
+if (!$isAdmin) usort($results, fn($a, $b) => $b['match_score'] <=> $a['match_score']); // admins keep newest first
 
 $hasPreferences = (bool)$preferences;
 ?>
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Recommended Matches | Bussinessmen.lk</title>
-<link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
-
-<link rel="stylesheet" href="assets/css/premium.css?v=14"><link rel="stylesheet" href="assets/css/luxe.css?v=14">
-</head>
-<body>
-<main class="match-wrap">
-<div class="topbar"><span class="eyebrow">BUSSINESSMEN.LK</span><a href="investor_dashboard.php">Investor Dashboard</a></div>
-<p class="eyebrow">SMART BUSINESS MATCHING</p>
-<h1>Recommended Business Opportunities</h1>
-<p class="muted">Approved listings are ranked using your saved investment preferences.</p>
-<?php if (!$hasPreferences): ?>
-<div class="info"><strong>Set your investment budget first.</strong><p>Your budget preferences are not saved yet. Please complete your preferences to calculate accurate matches.</p><a class="btn" href="investor_preferences.php">Set Preferences</a></div>
+<?php require_once __DIR__ . '/includes/layout.php'; app_start('Matches', 'matches.php');
+if ($isAdmin) page_title('Opportunities', 'All approved listings (view only).');
+else page_title('Recommended matches', 'Approved listings ranked by your saved preferences.', '<a class="btn btn-secondary" href="investor_preferences.php">Edit preferences</a>'); ?>
+<?php if (!$isAdmin && !$hasPreferences): ?>
+  <section class="card empty"><h3>Set your investment budget first</h3><p class="muted">Complete your preferences to calculate matches.</p><a class="btn" href="investor_preferences.php">Set preferences</a></section>
 <?php elseif (!$results): ?>
-<div class="info">There are currently no approved business listings to match with your preferences.</div>
+  <section class="card empty"><p class="muted">There are no approved listings to match yet.</p></section>
 <?php else: ?>
-<div class="info"><strong>How matching works</strong><p>Budget 30% · Business category 25% · Product 20% · Location 15% · Business stage 10%.</p><p class="meta">Unselected category, product, district, or stage preferences are treated as no restriction. A budget preference is required.</p></div>
-<div class="match-list">
-<?php foreach ($results as $item): ?>
-<article class="match-card">
-<div class="match-top"><div><h3><?= h($item['title']) ?></h3><p class="meta"><?= h($item['business_category']) ?> · <?= h($item['product_category']) ?></p></div><div class="score"><?= (int)$item['match_score'] ?><small>/100</small></div></div>
-<div class="match-label"><?= h($item['match_label']) ?></div>
-<p class="amount">LKR <?= number_format((float)$item['required_amount'], 2) ?></p>
-<p class="meta"><?= h($item['district_name']) ?>, <?= h($item['province_name']) ?> · <?= h($item['stage_name']) ?></p>
-<p><?= h(mb_strimwidth($item['description'], 0, 145, '…')) ?></p>
-<a class="btn" href="listing_details.php?id=<?= (int)$item['listing_id'] ?>">View Details</a>
-</article>
-<?php endforeach; ?>
-</div>
+  <?php if (!$isAdmin): ?><div class="note"><strong>How matching works</strong><p>Budget 30% · Business category 25% · Product 20% · Location 15% · Business stage 10%. A budget is required; other unselected preferences are not restrictions.</p></div><?php endif; ?>
+  <div class="grid">
+  <?php foreach ($results as $item): ?>
+    <article class="card">
+      <?php if (!$isAdmin): ?><div class="head-row"><span class="badge"><?= h($item['match_label']) ?></span><span class="score"><?= (int)$item['match_score'] ?><small>/100</small></span></div>
+      <div class="meter"><i style="width:<?= (int)$item['match_score'] ?>%"></i></div><?php endif; ?>
+      <h3><?= h($item['title']) ?></h3>
+      <p class="meta"><?= h($item['business_category']) ?> · <?= h($item['product_category']) ?></p>
+      <p class="amount">LKR <?= number_format((float)$item['required_amount'], 2) ?></p>
+      <p class="meta"><?= h($item['district_name']) ?>, <?= h($item['province_name']) ?> · <?= h($item['stage_name']) ?></p>
+      <p><?= h(mb_strimwidth($item['description'], 0, 145, '…')) ?></p>
+      <a class="btn" href="listing_details.php?id=<?= (int)$item['listing_id'] ?>">View details</a>
+    </article>
+  <?php endforeach; ?>
+  </div>
 <?php endif; ?>
-<section class="disclaimer">
-<strong>Important reminder</strong>
-<p>Match scores are automated compatibility estimates based only on the preferences entered by the investor. They are not investment recommendations, guarantees, or assessments of business quality. Bussinessmen.lk is an introduction platform only. Independently verify all information and seek professional advice before making decisions.</p>
-</section>
-</main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="assets/js/premium.js?v=14"></script>
-</body></html>
-
-
+<?php if (!$isAdmin): ?><div class="note"><strong>Important reminder</strong><p>Match scores are automated compatibility estimates based only on the preferences entered by the investor. They are not investment recommendations, guarantees, or assessments of business quality. Bussinessmen.lk is an introduction platform only. Independently verify all information and seek professional advice before making decisions.</p></div>
+<?php endif; ?>
+<?php app_end(); ?>

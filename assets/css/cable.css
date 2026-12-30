@@ -1,0 +1,8 @@
+#cab{height:300vh;margin:0 -24px;position:relative}
+#cabstage{position:sticky;top:0;height:100vh;overflow:hidden;background:radial-gradient(ellipse 55% 45% at 50% 45%,#3a2c17,#000 75%)}
+#cabstage canvas{display:block;position:absolute;left:0;top:0}
+#cabstage .t{position:absolute;left:16px;right:16px;bottom:8vh;text-align:center;color:#a9a69e;z-index:2}
+#names{display:flex;justify-content:space-around;bottom:22vh!important;color:#e8c88c!important}
+/* the two people without their old background */
+#walk .pin{background:radial-gradient(ellipse 45% 65% at 50% 48%,#5a4220 0%,#1c1509 55%,#000 100%)}
+#walk canvas,.home #walk canvas{background:none;-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
